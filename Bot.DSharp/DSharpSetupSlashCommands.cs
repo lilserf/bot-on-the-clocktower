@@ -16,14 +16,21 @@ namespace Bot.DSharp
         [SlashCommand("createTown", "Create a new Town on this server")]
         public async Task CreateTownCommand(InteractionContext ctx,
             [Option("townName", "Town Name")] string townName,
+            [Option("player", "Player role or a single player - only they can see the town")] SnowflakeObject? player = null,
             [Option("playerRole", "Server Player Role - only they can see the town")] DiscordRole? playerRole = null,
             [Option("storytellerRole", "Server Storyteller Role - only they can see control channels")] DiscordRole? stRole = null,
             [Option("useNight", "If true, a Night category full of cottages will be created")] bool useNight = true)
         {
-            var wrappedPlayerRole = playerRole == null ? null : new DSharpRole(playerRole);
+            IMentionable? wrappedPlayer = player switch
+            {
+                DiscordRole r => new DSharpRole(r),
+                DiscordMember m => new DSharpMember(m),
+                DiscordUser u => new DSharpMember(await ctx.Guild.GetMemberAsync(u.Id)),
+                _ => null
+            };
             var wrappedStRole = stRole == null ? null : new DSharpRole(stRole);
 
-            await BotSetup!.CreateTownAsync(new DSharpInteractionContext(ctx), townName, wrappedPlayerRole, wrappedStRole, useNight);
+            await BotSetup!.CreateTownAsync(new DSharpInteractionContext(ctx), townName, wrappedStRole, wrappedPlayer, useNight);
         }
 
         [SlashCommand("townInfo", "Get info about any town registered for this server & channel")]

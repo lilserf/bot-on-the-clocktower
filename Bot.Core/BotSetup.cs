@@ -50,10 +50,10 @@ namespace Bot.Core
         public Task CreateTownAsync(IBotInteractionContext ctx, 
             string townName, 
             IRole? guildPlayerRole, 
-            IRole? guildStRole, 
+            IMentionable? mentionableSt, 
             bool useNight) => 
             m_interactionWrapper.WrapInteractionAsync($"Creating town **{townName}**...", ctx, 
-                l => PerformCreateTown(l, ctx, townName, guildPlayerRole, guildStRole, useNight));
+                l => PerformCreateTown(l, ctx, townName, guildPlayerRole, mentionableSt, useNight));
         public Task TownInfoAsync(IBotInteractionContext ctx) => 
             m_interactionWrapper.WrapInteractionAsync($"Looking up town...", ctx, 
                 l => PerformTownInfo(l, ctx));
@@ -363,12 +363,12 @@ namespace Bot.Core
             return InteractionResult.FromMessage("Couldn't find an active town for this server & channel!");
         }
 
-        private async Task<InteractionResult> PerformCreateTown(IProcessLogger _, IBotInteractionContext ctx, string townName, IRole? guildPlayerRole, IRole? guildStRole, bool useNight)
+        private async Task<InteractionResult> PerformCreateTown(IProcessLogger _, IBotInteractionContext ctx, string townName, IRole? guildPlayerRole, IMentionable? mentionableSt, bool useNight)
         {
             TownDescription tdesc = new();
             tdesc.PopulateFromTownName(townName, ctx.Guild, ctx.Member, useNight);
 
-            var newTown = await CreateTown(tdesc, ctx.Member, guildStRole, guildPlayerRole);
+            var newTown = await CreateTown(tdesc, ctx.Member, mentionableSt, guildPlayerRole);
 
             await m_commandMetricsDatabase.RecordCommand("createtown", m_dateTime.Now);
 
@@ -382,7 +382,7 @@ namespace Bot.Core
             return m_townDb.AddTownAsync(town, author);
         }
 
-        public async Task<Town> CreateTown(TownDescription townDesc, IMember author, IRole? guildStRole = null, IRole? guildPlayerRole = null)
+        public async Task<Town> CreateTown(TownDescription townDesc, IMember author, IMentionable? guildSt = null, IRole? guildPlayerRole = null)
         {
             IGuild guild = townDesc.Guild;
 
@@ -422,9 +422,17 @@ namespace Bot.Core
             await newTown.ControlChannel.AddOverwriteAsync(botRole, Permissions.AccessChannels);
             await newTown.ControlChannel.RemoveOverwriteAsync(newTown.VillagerRole);
 
-            if (guildStRole != null)
+            if (guildSt != null)
             {
-                await newTown.ControlChannel.AddOverwriteAsync(guildStRole, Permissions.AccessChannels);
+                switch (guildSt)
+                {
+                    case IMember st:
+                        await newTown.ControlChannel.AddOverwriteAsync(st, Permissions.AccessChannels); break;
+                    case IRole st:
+                        await newTown.ControlChannel.AddOverwriteAsync(st, Permissions.AccessChannels); break;
+                }
+                
+               
                 await newTown.ControlChannel.AddOverwriteAsync(everyoneRole, allow: Permissions.None, deny: Permissions.AccessChannels);
             }
 
