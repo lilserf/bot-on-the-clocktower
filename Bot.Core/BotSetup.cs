@@ -369,9 +369,8 @@ namespace Bot.Core
         {
             TownDescription tdesc = new();
             tdesc.PopulateFromTownName(townName, ctx.Guild, ctx.Member, useNight);
-
-            //todo create town with roles
-            var newTown = await CreateTown(tdesc, ctx.Member, mentionableSt, guildPlayerRole);
+            
+            var newTown = await CreateTown(tdesc, ctx.Member, mentionableSt, stRole, guildPlayerRole);
 
             await m_commandMetricsDatabase.RecordCommand("createtown", m_dateTime.Now);
 
