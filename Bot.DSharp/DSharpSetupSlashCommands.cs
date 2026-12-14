@@ -16,7 +16,7 @@ namespace Bot.DSharp
         [SlashCommand("createTown", "Create a new Town on this server")]
         public async Task CreateTownCommand(InteractionContext ctx,
             [Option("townName", "Town Name")] string townName,
-            [Option("storyteller", "A single player - only they can see control channels")] DiscordUser? storyteller = null,
+            [Option("owner", "A single player - only they can see control channels")] DiscordUser? storyteller = null,
             [Option("playerRole", "Server Player Role - only they can see the town")] DiscordRole? playerRole = null,
             [Option("storytellerRole", "Server Storyteller Role - only they can see control channels")] DiscordRole? stRole = null,
             [Option("useNight", "If true, a Night category full of cottages will be created")] bool useNight = true)
