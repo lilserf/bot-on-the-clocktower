@@ -370,6 +370,7 @@ namespace Bot.Core
             TownDescription tdesc = new();
             tdesc.PopulateFromTownName(townName, ctx.Guild, ctx.Member, useNight);
 
+            //todo create town with roles
             var newTown = await CreateTown(tdesc, ctx.Member, mentionableSt, guildPlayerRole);
 
             await m_commandMetricsDatabase.RecordCommand("createtown", m_dateTime.Now);
@@ -422,6 +423,7 @@ namespace Bot.Core
             if (newTown.ControlChannel == null)
                 throw new CreateTownException($"Could not find or create control channel '{townDesc.ControlChannelName}'");
             await newTown.ControlChannel.AddOverwriteAsync(botRole, Permissions.AccessChannels);
+            await newTown.ControlChannel.AddOverwriteAsync(newTown.StorytellerRole, Permissions.AccessChannels);
             await newTown.ControlChannel.RemoveOverwriteAsync(newTown.VillagerRole);
             
             await SetupControlChannelPermissions(newTown.ControlChannel, everyoneRole, guildSt, storytellerRole);
