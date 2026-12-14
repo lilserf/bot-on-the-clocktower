@@ -16,22 +16,24 @@ namespace Bot.DSharp
         [SlashCommand("createTown", "Create a new Town on this server")]
         public async Task CreateTownCommand(InteractionContext ctx,
             [Option("townName", "Town Name")] string townName,
-            [Option("player", "Player role or a single player - only they can see the town")] SnowflakeObject? storyteller = null,
+            [Option("storyteller", "A single player - only they can see control channels")] DiscordUser? storyteller = null,
             [Option("playerRole", "Server Player Role - only they can see the town")] DiscordRole? playerRole = null,
             [Option("storytellerRole", "Server Storyteller Role - only they can see control channels")] DiscordRole? stRole = null,
             [Option("useNight", "If true, a Night category full of cottages will be created")] bool useNight = true)
         {
-            IMentionable? wrappedPlayer = storyteller switch
+            
+            DiscordMember? stMember = null;
+            if (storyteller != null)
             {
-                DiscordRole r => new DSharpRole(r),
-                DiscordMember m => new DSharpMember(m),
-                DiscordUser u => new DSharpMember(await ctx.Guild.GetMemberAsync(u.Id)),
-                _ => null
-            };
+                stMember = storyteller as DiscordMember
+                           ?? await ctx.Guild.GetMemberAsync(storyteller.Id);
+            }
+            
+            IMentionable? wrappedStoryTeller = stMember == null ? null : new DSharpMember(stMember);
             var wrappedStRole = stRole == null ? null : new DSharpRole(stRole);
             var wrappedPlayerRole = playerRole == null ? null : new DSharpRole(playerRole);
 
-                             await BotSetup!.CreateTownAsync(new DSharpInteractionContext(ctx), townName, wrappedPlayerRole, wrappedPlayer, wrappedStRole, useNight);
+                             await BotSetup!.CreateTownAsync(new DSharpInteractionContext(ctx), townName, wrappedPlayerRole, wrappedStoryTeller, wrappedStRole, useNight);
         }
 
         [SlashCommand("townInfo", "Get info about any town registered for this server & channel")]
