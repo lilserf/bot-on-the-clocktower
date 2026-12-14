@@ -49,11 +49,12 @@ namespace Bot.Core
 
         public Task CreateTownAsync(IBotInteractionContext ctx, 
             string townName, 
-            IRole? guildPlayerRole, 
+            IRole? playerRole, 
             IMentionable? mentionableSt, 
+            IRole? stRole,
             bool useNight) => 
             m_interactionWrapper.WrapInteractionAsync($"Creating town **{townName}**...", ctx, 
-                l => PerformCreateTown(l, ctx, townName, guildPlayerRole, mentionableSt, useNight));
+                l => PerformCreateTown(l, ctx, townName, playerRole, mentionableSt,stRole, useNight));
         public Task TownInfoAsync(IBotInteractionContext ctx) => 
             m_interactionWrapper.WrapInteractionAsync($"Looking up town...", ctx, 
                 l => PerformTownInfo(l, ctx));
@@ -363,7 +364,8 @@ namespace Bot.Core
             return InteractionResult.FromMessage("Couldn't find an active town for this server & channel!");
         }
 
-        private async Task<InteractionResult> PerformCreateTown(IProcessLogger _, IBotInteractionContext ctx, string townName, IRole? guildPlayerRole, IMentionable? mentionableSt, bool useNight)
+        private async Task<InteractionResult> PerformCreateTown(IProcessLogger _, IBotInteractionContext ctx,
+            string townName, IRole? guildPlayerRole, IMentionable? mentionableSt, IRole? stRole, bool useNight)
         {
             TownDescription tdesc = new();
             tdesc.PopulateFromTownName(townName, ctx.Guild, ctx.Member, useNight);
@@ -382,7 +384,7 @@ namespace Bot.Core
             return m_townDb.AddTownAsync(town, author);
         }
 
-        public async Task<Town> CreateTown(TownDescription townDesc, IMember author, IMentionable? guildSt = null, IRole? guildPlayerRole = null)
+        public async Task<Town> CreateTown(TownDescription townDesc, IMember author, IMentionable? guildSt = null, IRole? storytellerRole = null, IRole? guildPlayerRole = null)
         {
             IGuild guild = townDesc.Guild;
 
@@ -421,21 +423,9 @@ namespace Bot.Core
                 throw new CreateTownException($"Could not find or create control channel '{townDesc.ControlChannelName}'");
             await newTown.ControlChannel.AddOverwriteAsync(botRole, Permissions.AccessChannels);
             await newTown.ControlChannel.RemoveOverwriteAsync(newTown.VillagerRole);
-
-            if (guildSt != null)
-            {
-                switch (guildSt)
-                {
-                    case IMember st:
-                        await newTown.ControlChannel.AddOverwriteAsync(st, Permissions.AccessChannels); break;
-                    case IRole st:
-                        await newTown.ControlChannel.AddOverwriteAsync(st, Permissions.AccessChannels); break;
-                }
-                
-               
-                await newTown.ControlChannel.AddOverwriteAsync(everyoneRole, allow: Permissions.None, deny: Permissions.AccessChannels);
-            }
-
+            
+            await SetupControlChannelPermissions(newTown.ControlChannel, everyoneRole, guildSt, storytellerRole);
+            
             newTown.TownSquare = await ChannelHelper.GetOrCreateVoiceChannel(guild, newTown.DayCategory, townDesc.TownSquareName!);
             if (newTown.TownSquare == null)
                 throw new CreateTownException($"Could not find or create town square '{townDesc.TownSquareName}'");
@@ -491,6 +481,27 @@ namespace Bot.Core
             return newTown;
         }
 
+        private async Task SetupControlChannelPermissions(IChannel channel,IRole everyoneRole, IMentionable? guildSt,
+            IRole? storytellerRole)
+        {
+            if (guildSt == null && storytellerRole == null) return;
+            
+            await channel.AddOverwriteAsync(everyoneRole, allow: Permissions.None, deny: Permissions.AccessChannels);
+            
+            if (guildSt != null)
+                await AllowAccessAsync(channel, guildSt);
+
+            if (storytellerRole != null)
+                await channel.AddOverwriteAsync(storytellerRole, Permissions.AccessChannels);
+        }
+        
+        private Task AllowAccessAsync(IChannel channel, object target) => target switch
+        {
+            IMember member => channel.AddOverwriteAsync(member, Permissions.AccessChannels),
+            IRole role     => channel.AddOverwriteAsync(role, Permissions.AccessChannels),
+            _              => Task.CompletedTask
+        };
+        
     }
 
     public class CreateTownException : Exception
