@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 
 namespace Bot.Api
 {
-    public interface IMember
+    public interface IMember: IMentionable
 	{
 		Task MoveToChannelAsync(IChannel c);
 
@@ -16,7 +16,6 @@ namespace Bot.Api
 		Task SetDisplayName(string name);
 		public string DisplayName { get; }
 		public bool IsBot { get; }
-		public ulong Id { get; }
 		public IReadOnlyCollection<IRole> Roles { get; }
 	}
 }
