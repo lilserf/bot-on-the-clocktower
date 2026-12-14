@@ -14,6 +14,7 @@ namespace Bot.DSharp
 		public string DisplayName => Wrapped.DisplayName;
 		public bool IsBot => Wrapped.IsBot;
 		public ulong Id => Wrapped.Id;
+		public string Mention => Wrapped.Mention;
 
 		public IReadOnlyCollection<IRole> Roles => Wrapped.Roles.Select(x => new DSharpRole(x)).ToList();
 
@@ -61,5 +62,5 @@ namespace Bot.DSharp
         {
 			return $"Member {Id} / {DisplayName}";
         }
-    }
+	}
 }
